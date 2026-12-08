@@ -53,7 +53,7 @@ function link(o,changed){
 /* حساب كل شقة من تاريخيها وأيامها */
 function calc(){
  const list=units.map(u=>{
-  const from=u.in,to=u.out,bad=!!(from&&to&&to<from),rate=toNum(u.rate);
+  const from=u.in,to=u.out,bad=!!(from&&to&&to<from),rate=toNum(u.type?price(u.type):u.rate);
   let days=u.days!==''?validDays(u.days):span(from,to);
   if(bad)days=0;
   return {...u,from,to,bad,days,rate,sum:Math.round(days*rate*100)/100};
@@ -65,8 +65,7 @@ function renderUnits(){
  $('units').innerHTML=units.map((u,i)=>`<div class="unit" data-i="${i}">
   <div class="head2"><b>الشقة ${i+1}</b><button type="button" data-act="copy">تكرار</button><button type="button" class="red" data-act="del">حذف</button></div>
   <label class="full">نوع الشقة (إلزامي)<select data-f="type"><option value="">-- اختر نوع الشقة --</option><option value="big">شقة كبيرة (غرفتين)</option><option value="small">صغيرة (غرفة)</option></select></label>
-  <label>رقم الشقة (اختياري)<input data-f="apt" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
-  <label>سعر إيجار اليوم<input data-f="rate" inputmode="decimal"></label>
+  <label class="full">رقم الشقة (اختياري)<input data-f="apt" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
   <label>تاريخ الدخول<input type="date" data-f="in"></label>
   <label>تاريخ الخروج<input type="date" data-f="out"></label>
   <label class="full">عدد الأيام<input data-f="days" inputmode="numeric"></label>
@@ -111,7 +110,7 @@ function setCount(k,n){
  renderUnits();update();
 }
 /* هل في الشقق التي ستُحذف بيانات خاصة؟ */
-const losesData=(k,n)=>units.filter(u=>u.type===k).slice(Math.max(0,n)).some(u=>u.apt||u.in!==units[0].in||u.out!==units[0].out||(u.rate&&u.rate!==price(k)));
+const losesData=(k,n)=>units.filter(u=>u.type===k).slice(Math.max(0,n)).some(u=>u.apt||u.in!==units[0].in||u.out!==units[0].out);
 $('kinds').addEventListener('click',e=>{
  const btn=e.target.closest('[data-step]');if(!btn)return;
  const k=btn.closest('.kind').dataset.kind,n=countOf(k)+Number(btn.dataset.step);
@@ -130,7 +129,7 @@ function priceInput(f){
  const k=f.closest('.kind').dataset.kind;
  f.value=latin(f.value).replace(/[^\d.]/g,'');
  // الأسعار المعدلة يدوياً تبقى كما هي
- units.forEach(u=>{if(u.type===k&&(!u.rate||u.rate===oldPrice[k]))u.rate=f.value});
+ units.forEach(u=>{if(u.type===k)u.rate=f.value});
  oldPrice[k]=f.value;
  store.set(PRICES,JSON.stringify(oldPrice));
  // بمجرد كتابة السعر تظهر الشقة من هذا النوع في التفاصيل بالأسفل بسعرها
@@ -150,9 +149,7 @@ function unitInput(e){
   Object.assign(u,o);
  }else{
   const before=u[k];u[k]=f.value;
-  if(k==='type'&&f.value&&price(f.value)&&(!u.rate||(before&&u.rate===price(before)))){
-   u.rate=price(f.value);f.closest('.unit').querySelector('[data-f=rate]').value=u.rate;
-  }
+  if(k==='type')u.rate=f.value?price(f.value):'';
  }
  if(k==='type'&&f.value)f.classList.remove('bad');
  if(k==='rate'||k==='days')f.classList.remove('bad');
@@ -355,7 +352,7 @@ function ready(){
  for(let i=0;i<list.length;i++){
   const u=list[i],n=' للشقة '+(i+1);
   if(!u.type)return fail(i,'type','اختر نوع الشقة '+(i+1)+': كبيرة (غرفتين) أو صغيرة (غرفة)');
-  if(!u.rate)return fail(i,'rate','اكتب سعر إيجار اليوم'+n);
+  if(!u.rate){const pi=$('price_'+u.type);document.body.classList.remove('preview');pi.classList.add('bad');pi.scrollIntoView({block:'center'});pi.focus();toast('اكتب السعر الثابت لليوم للشقة '+(u.type==='big'?'الكبيرة':'الصغيرة')+' في الأعلى');return false}
   if(!u.from)return fail(i,'in','اكتب تاريخ الدخول'+n);
   if(!u.to)return fail(i,'out','اكتب تاريخ الخروج'+n);
   if(u.bad)return fail(i,'out','تاريخ الخروج قبل تاريخ الدخول'+n);

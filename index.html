@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>نظام كتابة الفواتير الإلكتروني - شقق المصطفى</title>
+<title>نظام طباعة الفواتير الإلكتروني - شقق المصطفى</title>
 <link rel="icon" href="images/logo.png">
 <style>
 :root{--navy:#111111;--gold:#b08a2e;--bp:12px}
@@ -113,7 +113,7 @@ body.locked .wrap,body.locked #close{display:none!important}
 @media print{#lock{display:none!important}}
 
 /* ترويسة النظام: ثابتة أعلى الصفحة، والذي يتحرك هو ما تحتها فقط */
-#appHead{position:sticky;top:0;z-index:60;margin:calc(-1*var(--bp)) calc(-1*var(--bp)) 14px;padding:12px max(16px,calc((100% - 1280px)/2)) 16px;border-radius:0 0 18px 18px;background:linear-gradient(135deg,#0b0b0b 0%,#1b1830 55%,#2a2310 100%);color:#fff;display:grid;grid-template-columns:minmax(0,84px) 1fr minmax(0,84px);align-items:center;gap:12px;text-align:center;box-shadow:0 6px 18px #0006}
+#appHead{position:sticky;top:0;z-index:60;margin:calc(-1*var(--bp)) calc(-1*var(--bp)) 14px;padding:12px max(16px,calc((100% - 1280px)/2)) 16px;border-radius:0 0 18px 18px;background:linear-gradient(135deg,#0c4a6e 0%,#0e6a86 55%,#157a8a 100%);color:#fff;display:grid;grid-template-columns:minmax(0,84px) 1fr minmax(0,84px);align-items:center;gap:12px;text-align:center;box-shadow:0 6px 18px #0006}
 #appHead::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:0 0 18px 18px;background:linear-gradient(90deg,#b08a2e,#f1d98c,#1fa855,#2d7ff9,#f1d98c,#b08a2e)}
 #appHead img{width:100%;height:auto;max-height:58px;object-fit:contain;border-radius:8px;background:#fff;padding:4px}
 #appHead .tt{display:grid;gap:4px;justify-items:center;min-width:0}
@@ -287,7 +287,7 @@ input:disabled{background:#eceff2;color:#889}
 </form></div>
 <button id="close" type="button">رجوع للتعديل</button>
 <div id="toast" role="alert" hidden></div>
-<header id="appHead"><img id="headLogo" alt="" hidden><div class="tt"><h1>نظام كتابة الفواتير الإلكتروني</h1><span class="k">شقق المصطفى الفندقية</span></div><span aria-hidden="true"></span></header>
+<header id="appHead"><img id="headLogo" alt="" hidden><div class="tt"><h1>نظام طباعة الفواتير الإلكتروني</h1><span class="k">شقق المصطفى الفندقية</span></div><span aria-hidden="true"></span></header>
 <div class="wrap">
 <form id="f" autocomplete="off" onsubmit="return false">
  <h1>إدخال بيانات الفاتورة</h1>
