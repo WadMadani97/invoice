@@ -479,7 +479,14 @@ async function drawInvoice(){
  y+=bh+36;
  box(M,y,CW,3,'#b08a2e',null);
  text(t.thanks,W/2,y+48,{size:34,bold:true,dir});
- pages[pages.length-1].dataset.bottom=Math.round(y+75);
+ // رمز ترخيص الجهاز بخط صغير أسفل الفاتورة المحفوظة (لتتبع مصدر أي نسخة متسرّبة)
+ let lic='',bottom=y+75;
+ try{lic=localStorage.getItem('mustafa-dev')||''}catch(e){}
+ if(/^[A-Z2-7]{12}$/.test(lic)&&y+105<H){
+  text((rtl?'رمز الترخيص: ':'License: ')+lic.match(/.{4}/g).join('-'),W/2,y+92,{size:18,color:'#8c8c8c'});
+  bottom=y+108;
+ }
+ pages[pages.length-1].dataset.bottom=Math.round(bottom);
  return pages;
 }
 /* ملف PDF: كل صفحة تحتوي صورة صفحة من الفاتورة */
@@ -680,4 +687,13 @@ async function verifyCode(code,id){
   $('actCard').hidden=false;
   if(!supported)msg.textContent='⚠ هذا المتصفح لا يدعم التحقق. افتح الملف في Chrome';
  })();
+})();
+
+/* تثبيت كتطبيق على الهاتف (PWA) */
+(function(){
+ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+ let dp=null;const b=document.getElementById('instBtn');
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;if(b)b.hidden=false});
+ if(b)b.addEventListener('click',async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(_){}dp=null;b.hidden=true});
+ addEventListener('appinstalled',()=>{if(b)b.hidden=true});
 })();
