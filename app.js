@@ -32,7 +32,8 @@ const blank=()=>({type:'',apt:'',rate:'',in:'',out:'',days:'',derived:''});
 /* عدد الأيام بين تاريخين: الدخول والخروج في نفس اليوم = يوم واحد */
 const span=(a,b)=>(a&&b&&b>=a)?Math.max(1,Math.round((Date.parse(b)-Date.parse(a))/864e5)):0;
 let units=[blank()];
-const toNum=s=>{const v=parseFloat(latin(String(s)).replace(/[^\d.]/g,''));return isFinite(v)?v:0};
+/* قراءة المبلغ: النقطة التي بعدها 3 أرقام تعني فاصل آلاف (50.000 = خمسون ألف) */
+const toNum=s=>{let t=latin(String(s)).replace(/[^\d.]/g,'');if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');const v=parseFloat(t);return isFinite(v)?v:0};
 /* إضافة أيام إلى تاريخ */
 const shift=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10);
 const validDays=v=>{const n=Math.floor(toNum(v));return n>=1&&n<=3650?n:0};
@@ -144,7 +145,7 @@ function unitInput(e){
  if(k==='in'||k==='out'||k==='days'){
   const o={in:u.in,out:u.out,days:u.days,derived:u.derived};
   o[k]=f.value;
-  if(k!=='days'&&!o.derived)o.days='';
+  if(k!=='days'&&!o.derived&&u.in&&u.out)o.days=''; // الأيام المكتوبة يدوياً لا تُمسح
   link(o,k);
   Object.assign(u,o);
  }else{
@@ -160,7 +161,7 @@ let last='';            // آخر حقل مالي كتبه المستخدم: pai
 
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const latin=s=>s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.');
-const num=id=>{const v=parseFloat(latin($(id).value).replace(/[^\d.]/g,''));return isFinite(v)?v:0};
+const num=id=>toNum($(id).value);
 const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2});
 /* عرض المبلغ بالأصفار مع نقطة بين الآلاف: 600.000 / 1.000.000 */
 const dots=n=>{
@@ -479,14 +480,7 @@ async function drawInvoice(){
  y+=bh+36;
  box(M,y,CW,3,'#b08a2e',null);
  text(t.thanks,W/2,y+48,{size:34,bold:true,dir});
- // رمز ترخيص الجهاز بخط صغير أسفل الفاتورة المحفوظة (لتتبع مصدر أي نسخة متسرّبة)
- let lic='',bottom=y+75;
- try{lic=localStorage.getItem('mustafa-dev')||''}catch(e){}
- if(/^[A-Z2-7]{12}$/.test(lic)&&y+105<H){
-  text((rtl?'رمز الترخيص: ':'License: ')+lic.match(/.{4}/g).join('-'),W/2,y+92,{size:18,color:'#8c8c8c'});
-  bottom=y+108;
- }
- pages[pages.length-1].dataset.bottom=Math.round(bottom);
+ pages[pages.length-1].dataset.bottom=Math.round(y+75);
  return pages;
 }
 /* ملف PDF: كل صفحة تحتوي صورة صفحة من الفاتورة */
@@ -652,11 +646,23 @@ document.getElementById('logout').addEventListener('click',()=>{
 /*CORE*/
 const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',PUB={"kty": "EC", "crv": "P-256", "x": "HY4zv6nWJ4oWFdtwFXfwI5QXqLAkqRcmtVp4h0wDdIw", "y": "-usX0SB8yAwxk9wzVrzlC4UUR6JZF5WNRRAs5hQboZI"};
 const b32dec=s=>{let bits=0,val=0;const out=[];for(const c of s.toUpperCase().replace(/[^A-Z2-7]/g,'')){val=(val<<5)|A.indexOf(c);bits+=5;if(bits>=8){bits-=8;out.push((val>>bits)&255)}}return new Uint8Array(out)};
-async function verifyCode(code,id){
- const sig=b32dec(code).slice(0,64);
- if(sig.length<64)return false;
+/* الكود = رقم تسلسلي (8 بايت) + توقيع (64 بايت). الرقم داخل التوقيع فلا يمكن تغييره */
+const clean32=s=>s.toUpperCase().replace(/[^A-Z2-7]/g,'');
+async function verifySig(sig,text){
  const key=await crypto.subtle.importKey('jwk',PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
- return crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,sig,new TextEncoder().encode('mustafa-apts:'+id));
+ return crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,sig,new TextEncoder().encode(text));
+}
+/* يرجع الرقم التسلسلي للكود الصحيح، أو null */
+async function verifyCode(code,id){
+ const raw=b32dec(code);
+ if(raw.length!==72)return null;
+ const serial=[...raw.slice(0,8)].map(x=>x.toString(16).padStart(2,'0')).join('');
+ return await verifySig(raw.slice(8),'mustafa-apts:v2:'+id+':'+serial)?serial:null;
+}
+/* الأجهزة المفعلة قبل التحديث تبقى مفعلة. الكود القديم لا يُقبل في تفعيل جديد */
+async function verifyOld(code,id){
+ const raw=b32dec(code);
+ return raw.length===64&&verifySig(raw,'mustafa-apts:'+id);
 }
 /*END*/
  const $=id=>document.getElementById(id);
@@ -672,28 +678,22 @@ async function verifyCode(code,id){
   const b=$('actCopy');b.textContent='✓ تم النسخ';setTimeout(()=>b.textContent='نسخ الرمز',1500);
  };
  const supported=!!(window.crypto&&crypto.subtle);
+ const USED='mustafa-used';
+ const usedCodes=()=>{try{const l=JSON.parse(st.get(USED));return Array.isArray(l)?l:[]}catch(e){return []}};
  const unlock=()=>{const a=$('act');if(a)a.remove()};
  $('actBtn').onclick=async()=>{
   msg.textContent='';const ta=$('actCode');ta.classList.remove('bad');
   if(!supported){msg.textContent='⚠ افتح التطبيق في متصفح Chrome أو نسخة حديثة للتفعيل';return}
-  let ok=false;try{ok=await verifyCode(ta.value,id)}catch(e){}
-  if(ok){st.set('mustafa-act',ta.value.toUpperCase().replace(/[^A-Z2-7]/g,''));unlock()}
-  else{msg.textContent='⚠ كود التفعيل غير صحيح لهذا الجهاز';try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}void ta.offsetWidth;ta.classList.add('bad')}
+  let serial=null;try{serial=await verifyCode(ta.value,id)}catch(e){}
+  const used=usedCodes(),again=!!serial&&used.includes(serial);
+  if(serial&&!again){st.set(USED,JSON.stringify([...used,serial]));st.set('mustafa-act',clean32(ta.value));unlock()}
+  else{msg.textContent=again?'⚠ هذا الكود استُخدم من قبل على هذا الجهاز. اطلب كوداً جديداً':'⚠ كود التفعيل غير صحيح لهذا الجهاز';try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}void ta.offsetWidth;ta.classList.add('bad')}
  };
  $('actCode').addEventListener('input',()=>msg.textContent='');
  (async()=>{
   const saved=st.get('mustafa-act');
-  try{if(supported&&saved&&await verifyCode(saved,id)){unlock();return}}catch(e){}
+  try{if(supported&&saved&&(await verifyCode(saved,id)||await verifyOld(saved,id))){unlock();return}}catch(e){}
   $('actCard').hidden=false;
   if(!supported)msg.textContent='⚠ هذا المتصفح لا يدعم التحقق. افتح الملف في Chrome';
  })();
-})();
-
-/* تثبيت كتطبيق على الهاتف (PWA) */
-(function(){
- if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
- let dp=null;const b=document.getElementById('instBtn');
- addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;if(b)b.hidden=false});
- if(b)b.addEventListener('click',async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(_){}dp=null;b.hidden=true});
- addEventListener('appinstalled',()=>{if(b)b.hidden=true});
 })();
