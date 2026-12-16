@@ -27,7 +27,7 @@ function toEnglish(text){
  if(a.length>1&&ORG[clean(a[0])])suffix=' '+ORG[clean(a.shift())];
  return a.map(word).join(' ')+suffix;
 }
-const IDS=['lang','notes','no','date','name','nameEn','emp','empEn','paid','rest'];
+const IDS=['lang','notes','notesEn','no','date','name','nameEn','emp','empEn','paid','rest'];
 const blank=()=>({type:'',apt:'',rate:'',in:'',out:'',days:'',derived:''});
 /* عدد الأيام بين تاريخين: الدخول والخروج في نفس اليوم = يوم واحد */
 const span=(a,b)=>(a&&b&&b>=a)?Math.max(1,Math.round((Date.parse(b)-Date.parse(a))/864e5)):0;
@@ -220,12 +220,46 @@ function moneyWords(n,lang=$('lang').value){
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 const showDate=s=>s?s.split('-').reverse().join('/'):'';
 
+/* ترجمة الملاحظات: العبارات المعتادة بدون شبكة، وغيرها بخدمة ترجمة عند وجود شبكة */
+const PHRASES={};
+[['الرجاء تسليم المفتاح عند المغادرة','Please return the key upon checkout'],['تسليم المفتاح عند المغادرة','Return the key upon checkout'],['المغادرة الساعة 12 ظهرا','Checkout is at 12:00 PM'],['موعد المغادرة الساعة 12 ظهرا','Checkout time is 12:00 PM'],['ممنوع التدخين','No smoking'],['التدخين ممنوع','No smoking'],['شامل الافطار','Breakfast included'],['غير شامل الافطار','Breakfast not included'],['شامل الكهرباء','Electricity included'],['غير شامل الكهرباء','Electricity not included'],['شامل الانترنت','Internet included'],['شامل النظافة','Cleaning included'],['تم الدفع نقدا','Paid in cash'],['الدفع نقدا','Cash payment'],['تم الدفع عبر بنكك','Paid via Bankak'],['الدفع عبر بنكك','Payment via Bankak'],['تم الدفع بالكامل','Paid in full'],['تم دفع المبلغ كاملا','Paid in full'],['دفع جزئي','Partial payment'],['لم يتم الدفع','Not paid'],['المتبقي عند المغادرة','Balance due upon checkout'],['باقي المبلغ عند المغادرة','Balance due upon checkout'],['الدفع عند المغادرة','Payment upon checkout'],['الدفع مقدما','Payment in advance'],['المبلغ غير مسترد','The amount is non-refundable'],['العربون غير مسترد','The deposit is non-refundable'],['تم دفع العربون','Deposit paid'],['تم الحجز','Booking confirmed'],['تم تمديد الاقامة','Stay extended'],['تم الغاء الحجز','Booking cancelled'],['المحافظة على نظافة الشقة','Please keep the apartment clean'],['الرجاء المحافظة على نظافة الشقة','Please keep the apartment clean'],['النزيل مسؤول عن اي تلفيات','The guest is responsible for any damages']]
+ .forEach(([a,e])=>PHRASES[clean(a)]=e);
+const phraseKey=s=>clean(latin(s)).replace(/[.،,!؛:\-]+/g,' ').replace(/\s+/g,' ').trim();
+let trTimer,trRun=0;
+function translateNotes(){
+ clearTimeout(trTimer);
+ const run=++trRun,src=$('notes').value.trim(),hint=$('notesEnHint');
+ hint.textContent='';
+ if($('lang').value!=='en'||!src||$('notesEn').value.trim())return;
+ const lines=src.split('\n'),has=l=>/[ء-ي]/.test(l);
+ const out=lines.map(l=>has(l)?PHRASES[phraseKey(l)]:l);
+ const done=()=>{$('notesEn').value=out.join('\n');hint.textContent='';update('notesEn')};
+ if(out.every(x=>x!==undefined)){done();return}
+ if(!navigator.onLine){hint.textContent='لا توجد شبكة: اكتب الترجمة هنا، أو ستترجم تلقائياً عند رجوع الشبكة';return}
+ hint.textContent='جاري الترجمة...';
+ trTimer=setTimeout(async()=>{
+  try{
+   for(let i=0;i<lines.length;i++){
+    if(out[i]!==undefined)continue;
+    const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
+    const r=await fetch('https://api.mymemory.translated.net/get?langpair=ar|en&q='+encodeURIComponent(lines[i]),{signal:c.signal});
+    const d=await r.json();clearTimeout(t);
+    if(Number(d.responseStatus)!==200||!d.responseData.translatedText)throw 0;
+    out[i]=new DOMParser().parseFromString(d.responseData.translatedText,'text/html').body.textContent;
+   }
+   if(run===trRun&&!$('notesEn').value.trim())done();
+  }catch(e){if(run===trRun)hint.textContent='تعذرت الترجمة التلقائية: اكتب الترجمة هنا'}
+ },900);
+}
+addEventListener('online',translateNotes);
 function update(src){
+ if(src==='notes')$('notesEn').value='';
  if(src==='name')$('nameEn').value='';
  if(src==='emp')$('empEn').value='';
  // الحقل الإنجليزي يمتلئ تلقائياً، وتصحيح المستخدم يبقى كما هو
  if(src!=='nameEn')$('nameEn').value=$('nameEn').value||toEnglish($('name').value);
  if(src!=='empEn')$('empEn').value=$('empEn').value||toEnglish($('emp').value);
+ $('notesEnRow').classList.toggle('hide',$('lang').value!=='en'||!$('notes').value.trim());
  ['nameEnRow','empEnRow'].forEach(i=>$(i).classList.toggle('hide',$('lang').value!=='en'));
  const errors=[];
  const lang=$('lang').value,t=T[lang],inv=$('invoice');
@@ -258,7 +292,7 @@ function update(src){
  $('err').textContent=errors.join(' • ');
  const period=u=>(u.from||u.to)?t.from+' '+showDate(u.from)+'\n'+t.to+' '+showDate(u.to):'';
  const noDate=$('nodate').checked;$('date').disabled=noDate;inv.classList.toggle('nodate',noDate);
- const view={notes:$('notes').value.trim(),no:$('no').value,date:noDate?'':showDate($('date').value),name:lang==='en'?($('nameEn').value||toEnglish($('name').value)):$('name').value,emp:lang==='en'?($('empEn').value||toEnglish($('emp').value)):$('emp').value,
+ const view={notes:(lang==='en'&&$('notesEn').value.trim())||$('notes').value.trim(),no:$('no').value,date:noDate?'':showDate($('date').value),name:lang==='en'?($('nameEn').value||toEnglish($('name').value)):$('name').value,emp:lang==='en'?($('empEn').value||toEnglish($('emp').value)):$('emp').value,
   total:total?moneyWords(total):'',paid:paid===null?'':moneyWords(paid),rest:rest===null?'':(rest===0?t.none:moneyWords(rest))};
  const kinds=['big','small'].map(k=>[k,list.filter(u=>u.type===k).length]).filter(k=>k[1]).map(([k,n])=>t[k+'W']+': '+n).join(lang==='en'?', ':'، ');
  view.count=list.length+(kinds?' ('+kinds+')':'');
@@ -286,6 +320,8 @@ function update(src){
  [['paid',paid],['rest',rest]].forEach(([i,v])=>$(i+'Hint').textContent=v===null?'':(i==='rest'&&v===0?T.ar.none:money(v,'ar')));
  const data={last,units,nodate:$('nodate').checked};IDS.forEach(i=>data[i]=$(i).value);
  store.set(KEY,JSON.stringify(data));
+ if(src==='notes'||src==='lang')translateNotes();
+ if(src==='notesEn'){clearTimeout(trTimer);trRun++;$('notesEnHint').textContent=''}
 }
 $('units').addEventListener('click',e=>{
  const btn=e.target.closest('[data-act]');if(!btn)return;
