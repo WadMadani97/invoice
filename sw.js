@@ -1,6 +1,6 @@
 /* العمل بدون شبكة. عند رفع تعديل جديد غيّر v1 إلى v2 ... */
-const CACHE = 'mustafa-invoices-v2';
-const FILES = ['./', 'index.html', 'app.js?v=3', 'manifest.json', 'images/logo.png', 'images/stamp.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'mustafa-invoices-v3';
+const FILES = ['./', 'index.html', 'app.js?v=4', 'manifest.json', 'images/logo.png', 'images/stamp.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)

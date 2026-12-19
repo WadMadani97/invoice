@@ -53,6 +53,15 @@ textarea{resize:vertical}
 .step input{text-align:center;padding:4px;font-weight:bold;font-size:18px}
 #toast{position:fixed;z-index:20;left:12px;right:12px;bottom:14px;max-width:520px;margin:auto;background:#8d2b2b;color:#fff;border-radius:10px;padding:14px;text-align:center;font-weight:bold;box-shadow:0 6px 20px #0005}
 #toast[hidden]{display:none}
+#toast.ok{background:#0f6e63}
+/* الفواتير الأخيرة (مرجع) */
+#histToggle{background:#fff;color:var(--navy);border:2px solid var(--gold)}
+#histArea{margin-top:8px}
+.histRow{border:2px solid #d9c58f;border-radius:10px;padding:8px 10px;display:flex;align-items:center;gap:8px;background:#fffdf7;margin-bottom:8px}
+.histRow .info{flex:1;min-width:0;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.histRow .info b{display:block;font-size:14px;color:var(--navy)}
+.histRow .info span{display:block;color:#6b5310;font-size:12px}
+.histRow button{padding:8px 12px;font-size:12.5px;white-space:nowrap}
 button.sure{background:#d11a1a!important;outline:3px solid #ffb3b3}
 .sec{grid-column:1/-1;font-size:16px;color:var(--navy);border-bottom:2px solid var(--gold);padding-bottom:4px;margin-top:6px}
 .tools button{padding:10px}
@@ -345,6 +354,10 @@ input:disabled{background:#eceff2;color:#889}
   <button type="button" class="red" id="clear">تفريغ البيانات</button>
   <button type="button" class="full" id="logout">⎋ تسجيل الخروج</button>
  </div>
+ <div class="full hide" id="histWrap">
+  <button type="button" class="full" id="histToggle">📋 الفواتير الأخيرة (مرجع) — <span id="histCount">0</span></button>
+  <div class="hide" id="histArea"><div id="histList"></div></div>
+ </div>
  <h3 class="sec">١. النزيل</h3>
  <label class="full">لغة الفاتورة<select id="lang"><option value="ar">العربية</option><option value="en">English</option></select></label>
  <label>رقم الفاتورة<input id="no" inputmode="numeric"></label>
@@ -428,7 +441,7 @@ input:disabled{background:#eceff2;color:#889}
   <a class="wa" href="https://wa.me/249114679276" target="_blank" rel="noopener" aria-label="مراسلة مصمم النظام عبر واتساب"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.9L2 22l5.25-1.5A9.9 9.9 0 1 0 12.04 2zm0 1.8a8.1 8.1 0 1 1-4.2 15l-.3-.18-3.1.9.9-3-.2-.32A8.1 8.1 0 0 1 12.04 3.8zM8.6 7.7c-.2 0-.5.07-.75.35-.26.27-1 1-1 2.4s1.03 2.8 1.17 3c.15.2 2 3.2 4.95 4.35 2.45.97 2.95.78 3.5.73.53-.05 1.7-.7 1.95-1.37.24-.67.24-1.25.17-1.37-.07-.12-.27-.2-.57-.35-.3-.15-1.7-.85-1.97-.95-.27-.1-.47-.15-.67.15-.2.3-.77.95-.94 1.15-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.4-1.47-.9-.8-1.5-1.77-1.67-2.07-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.65-.92-2.25-.24-.58-.5-.5-.67-.5z"/></svg>واتساب</a>
  </div>
 </footer>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 <script>
 /* ملاءمة المعاينة لحجم الشاشة */
 (function(){
